@@ -599,6 +599,179 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
 }
 
 </style>
+
+<style id="pgc-final-all-sections-visibility-fix">
+/* Final pass: keep navigation states intact while making every active section readable. */
+:root { color-scheme: light !important; }
+.page-panel { display:none; }
+.page-panel.visible,
+#daily-panel.visible,
+#settings-panel.visible,
+#favorites-panel.visible,
+#about-panel.visible { display:block !important; visibility:visible !important; opacity:1 !important; }
+#home-menu .category-submenu.visible { display:grid !important; visibility:visible !important; opacity:1 !important; }
+#home-menu .calc-card.active { display:block !important; visibility:visible !important; opacity:1 !important; color:#172b3a !important; background:#f5f9fd !important; }
+/* Correct nested labels and values that were still inheriting the former dark theme. */
+#home-menu .calc-card.active h1,
+#home-menu .calc-card.active h2,
+#home-menu .calc-card.active h3,
+#home-menu .calc-card.active h4,
+#home-menu .calc-card.active h5,
+#home-menu .calc-card.active p,
+#home-menu .calc-card.active label,
+#home-menu .calc-card.active span,
+#home-menu .calc-card.active strong,
+#home-menu .calc-card.active b,
+#home-menu .calc-card.active small,
+#home-menu .calc-card.active li,
+#home-menu .calc-card.active div,
+#home-menu .calc-card.active output,
+#home-menu .calc-card.active td { color:#172b3a !important; }
+#home-menu .calc-card.active .section-header,
+#home-menu .calc-card.active .section-header *,
+#home-menu .calc-card.active .section-header-extra,
+#home-menu .calc-card.active .section-header-extra * { color:#fff !important; }
+#home-menu .calc-card.active .custom-row td,
+#home-menu .calc-card.active .q-box.highlight,
+#home-menu .calc-card.active .q-box.highlight * { color:#174b32 !important; }
+#home-menu .calc-card.active .app-note,
+#home-menu .calc-card.active .app-note * { color:#59430a !important; }
+#home-menu .calc-card.active button,
+#home-menu .calc-card.active button.calc-trigger,
+#home-menu .calc-card.active .primary-btn,
+#home-menu .calc-card.active .btn-primary { color:#fff !important; }
+#home-menu .calc-card.active input:not([type=checkbox]):not([type=radio]),
+#home-menu .calc-card.active select,
+#home-menu .calc-card.active textarea { background:#fff !important; color:#172b3a !important; -webkit-text-fill-color:#172b3a !important; border-color:#a9bed1 !important; }
+#home-menu .calc-card.active input::placeholder,
+#home-menu .calc-card.active textarea::placeholder { color:#64798a !important; opacity:1 !important; }
+#home-menu .calc-card.active .formula-box,
+#home-menu .calc-card.active .sub-section,
+#home-menu .calc-card.active .q-box,
+#home-menu .calc-card.active .results,
+#home-menu .calc-card.active .input-group,
+#home-menu .calc-card.active .energy-calc-box { background:#f3f8fd !important; color:#172b3a !important; border-color:#c9d9e8 !important; }
+#home-menu .calc-card.active .formula-box *,
+#home-menu .calc-card.active .sub-section *,
+#home-menu .calc-card.active .q-box *,
+#home-menu .calc-card.active .results *,
+#home-menu .calc-card.active .energy-calc-box * { color:#172b3a !important; }
+#home-menu .calc-card.active .formula-title { color:#07549a !important; }
+#home-menu .calc-card.active .table-responsive { display:block !important; width:100% !important; max-width:100% !important; overflow-x:auto !important; overflow-y:visible !important; -webkit-overflow-scrolling:touch !important; background:#fff !important; }
+#home-menu .calc-card.active .table-responsive table { min-width:680px !important; width:max-content; max-width:none; border-collapse:collapse !important; background:#fff !important; }
+#home-menu .calc-card.active table th { background:#e7f2fc !important; color:#173b5b !important; border:1px solid #c6d8e8 !important; }
+#home-menu .calc-card.active table td { background:#fff !important; color:#172b3a !important; border:1px solid #d5e1eb !important; }
+#home-menu .calc-card.active table tr:nth-child(even) td { background:#f3f7fb !important; }
+#home-menu .calc-card.active table .section-header td,
+#home-menu .calc-card.active table .section-header-extra td { color:#fff !important; }
+#daily-panel.visible,#settings-panel.visible,#favorites-panel.visible,#about-panel.visible { color:#172b3a !important; }
+#settings-panel.visible .calc-card,
+#settings-panel.visible .calc-card * { color:#172b3a !important; }
+#settings-panel.visible .calc-card button { color:#fff !important; }
+#settings-panel.visible .calc-card input,
+#settings-panel.visible .calc-card select,
+#settings-panel.visible .calc-card textarea { background:#fff !important; color:#172b3a !important; -webkit-text-fill-color:#172b3a !important; }
+/* Preserve mobile access to wide tables without clipping the card or its headings. */
+#home-menu .calc-card.active { max-width:100%; min-width:0; }
+#home-menu .calc-card.active .table-responsive { box-sizing:border-box; }
+@media(max-width:520px) {
+  #home-menu .calc-card.active { overflow:visible !important; overflow-wrap:anywhere; }
+  #home-menu .calc-card.active .table-responsive table { min-width:680px !important; }
+}
+</style>
+
+
+<style id="pgc-v3-notice-contrast-fix">
+/* High-contrast notice and alert panels: prevent dark-theme colours leaking into light theme. */
+#home-menu .calc-card.active .app-note,
+#home-menu .calc-card.active .sub-section .app-note,
+#home-menu .calc-card.active p.app-note,
+#home-menu .calc-card.active .sub-section p.app-note,
+#home-menu .calc-card.active .app-note *,
+#home-menu .calc-card.active .sub-section .app-note * {
+  background-color:#FFF7D6 !important;
+  color:#493600 !important;
+  -webkit-text-fill-color:#493600 !important;
+  border-left-color:#D39B16 !important;
+  opacity:1 !important;
+  text-shadow:none !important;
+}
+#home-menu .calc-card.active .app-note {
+  display:block !important; visibility:visible !important;
+  border:1px solid #E7C96B !important;
+  border-left:5px solid #D39B16 !important;
+  border-radius:10px !important;
+  padding:14px 16px !important;
+  line-height:1.55 !important;
+}
+/* Apply the same readable notice treatment to notices in other app sections. */
+.app-note { background:#FFF7D6 !important; color:#493600 !important; -webkit-text-fill-color:#493600 !important; border-left-color:#D39B16 !important; }
+.app-note * { color:#493600 !important; -webkit-text-fill-color:#493600 !important; }
+</style>
+
+<style id="pgc-final-matrix-table-contrast">
+/* Light-theme table visibility: applies to generated tables as well as static tables. */
+#matrix148 .table-responsive,
+.calc-card .table-responsive {
+  background: #ffffff !important;
+  color: #172b3a !important;
+  overflow-x: auto !important;
+  -webkit-overflow-scrolling: touch;
+}
+#matrix148 .table-responsive table,
+.calc-card .table-responsive table {
+  background: #ffffff !important;
+  color: #172b3a !important;
+  border-collapse: collapse !important;
+}
+#matrix148 .table-responsive table thead th,
+#matrix148 .table-responsive table th,
+.calc-card .table-responsive table thead th,
+.calc-card .table-responsive table th {
+  background: #e7f2fc !important;
+  color: #173b5b !important;
+  border: 1px solid #c6d8e8 !important;
+}
+#matrix148 .table-responsive table tbody td,
+.calc-card .table-responsive table tbody td {
+  background: #ffffff !important;
+  color: #172b3a !important;
+  border: 1px solid #d5e1eb !important;
+}
+#matrix148 .table-responsive table tbody tr:nth-child(even) td,
+.calc-card .table-responsive table tbody tr:nth-child(even) td {
+  background: #f3f7fb !important;
+  color: #172b3a !important;
+}
+/* Keep group headings distinct while ensuring their white text remains readable. */
+#matrix148 .table-responsive table td.section-header,
+#matrix148 .table-responsive table td.section-header-extra,
+.calc-card .table-responsive table td.section-header,
+.calc-card .table-responsive table td.section-header-extra {
+  background: #243746 !important;
+  color: #ffffff !important;
+  font-weight: 700 !important;
+}
+#matrix148 .table-responsive table .highlight-pulse {
+  background: #eaf5ff !important;
+  color: #124a78 !important;
+  font-weight: 700 !important;
+}
+#matrix148 .table-responsive table .highlight-limit {
+  background: #eef8f0 !important;
+  color: #185b32 !important;
+  font-weight: 600 !important;
+}
+#matrix148 .table-responsive table td[style],
+#matrix148 .table-responsive table th[style] {
+  color: #172b3a !important;
+}
+#matrix148 .table-responsive table td.section-header[style],
+#matrix148 .table-responsive table td.section-header-extra[style] {
+  color: #ffffff !important;
+}
+</style>
+
 </head>
 <body>
 
