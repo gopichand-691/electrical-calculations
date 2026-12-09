@@ -1,5 +1,5 @@
 
-const CACHE_NAME = 'pgc-electricals-v5';
+const CACHE_NAME = 'pgc-electricals-v6';
 
 const APP_SHELL = [
   './',
