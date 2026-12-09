@@ -824,15 +824,15 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
   <small id="daily-fixed-alarm-status" role="status">Fixed morning reminder: every day at 9:00 AM.</small>
  </section>
 
- <input id="daily-search" type="search" placeholder="Search date, reference, client, location…" oninput="renderDailyRecords()" />
- <div class="daily-actions"><button class="calc-trigger" onclick="showDailyForm()">＋ Add New Record</button><button class="calc-trigger" style="background:#198754" onclick="exportDailyCSV()">Export CSV</button></div>
+ <input id="daily-search" type="search" placeholder="Search date, job number, customer, test object…" oninput="renderDailyRecords()" />
+ <div class="daily-actions"><button class="calc-trigger" onclick="showDailyForm()">＋ Add New Record</button><button class="calc-trigger" style="background:#198754" onclick="exportDailyCSV()">Export CSV</button><button class="calc-trigger" style="background:#167d89" onclick="exportDailyExcel()">Export Excel (.xlsx)</button></div>
  <div id="daily-form" class="calc-card" style="display:none;margin-top:12px"><h3 id="daily-form-title">Add Daily Record</h3><div id="daily-fields"></div><div class="action-grid"><button class="calc-trigger" onclick="saveDailyRecord()">Save Record</button><button class="calc-trigger" style="background:#6c757d" onclick="hideDailyForm()">Cancel</button></div></div>
  <div id="daily-count" class="panel-hint"></div><div id="daily-list"></div>
  <div id="daily-detail" class="calc-card" style="display:none"></div>
 </div>
 <div id="settings-panel" class="page-panel">
  <button class="back-home" onclick="showPage('home')">← Main menu</button><h2>Settings</h2>
- <div class="calc-card" style="display:block"><h3>Data &amp; Backup</h3><p class="panel-hint">Daily records are stored in this browser on this device.</p><button class="calc-trigger" onclick="exportDailyJSON()">Export Backup (JSON)</button><label class="input-group" style="margin-top:16px">Restore backup file</label><input type="file" id="restore-file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="importDailyFile(event)"><button class="calc-trigger" style="background:#6c757d" onclick="if(confirm('Delete all saved daily records on this device?')){localStorage.removeItem('ec-daily-records');renderDailyRecords();alert('Daily records cleared.')}">Clear Daily Records</button></div>
+ <div class="calc-card" style="display:block"><h3>Data &amp; Backup</h3><p class="panel-hint">Daily records are stored in this browser on this device.</p><button class="calc-trigger" onclick="exportDailyJSON()">Export Backup (JSON)</button><button class="calc-trigger" style="background:#167d89;margin-top:8px" onclick="exportDailyExcel()">Backup Daily Details (Excel .xlsx)</button><label class="input-group" style="margin-top:16px">Restore backup file</label><input type="file" id="restore-file" accept=".json,.csv,.xlsx,.xls,application/json,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" onchange="importDailyFile(event)"><button class="calc-trigger" style="background:#6c757d" onclick="if(confirm('Delete all saved daily records on this device?')){localStorage.removeItem('ec-daily-records');renderDailyRecords();alert('Daily records cleared.')}">Clear Daily Records</button></div>
  <div class="calc-card" style="display:block"><h3>Open or Preview a File</h3><p class="panel-hint">Choose a file from your phone. Images, PDFs, text, CSV and JSON can be previewed here when your browser supports them. Other file types can be opened or downloaded by your device.</p><input type="file" id="general-file-input" accept="*/*" onchange="previewGeneralFile(event)" style="display:block;width:100%;margin:12px 0"><div id="general-file-info" class="panel-hint" aria-live="polite">No file selected.</div><div id="general-file-preview" style="margin-top:12px;overflow-wrap:anywhere"></div></div>
  <div class="calc-card" style="display:block"><h3>About</h3><p>Electrical Calculations</p><p class="panel-hint">Dark Technician edition · 9 calculator tools · Daily Details</p></div>
 </div>
@@ -1353,7 +1353,67 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
       }
     }
 
-    function getDailyRecords(){try{const v=JSON.parse(localStorage.getItem('ec-daily-records'));return Array.isArray(v)?v:dailySeed.map((r,i)=>({...r,_id:'seed-'+i}));}catch(e){return dailySeed.map((r,i)=>({...r,_id:'seed-'+i}));}}
+    const dailyFields=[
+      {key:'ULR No.',label:'ULR No.'},
+      {key:'YESPL Sample Code No',label:'YESPL Sample Code No'},
+      {key:'Test object Sl. No',label:'Test object Sl. No'}, {key:'Test Object',label:'Test Object'},
+      {key:'Date',label:'Date'}, {key:'Job Number',label:'Job Number'},
+      {key:'Customer Details',label:'Customer Details'}, {key:'Make / Model',label:'Make / Model'},
+      {key:'CTR',label:'CTR'}, {key:'PTR',label:'PTR'},
+      {key:'Voltage Level',label:'Voltage Level'}, {key:'DE M&P',label:'DE M&P'},
+      {key:'DE MRT',label:'DE MRT'}, {key:'Customer Name',label:'Customer Name'},
+      {key:'Pass / Fail',label:'Pass / Fail'}, {key:'Tested at',label:'Tested at'},
+      {key:'Test Engineer(s)',label:'Test Engineer(s)'}, {key:'ERS no.',label:'ERS / PRS No.'},
+      {key:'AITTS no.',label:'AITTS no.'}, {key:'Std. CT no.',label:'Std. CT no.'},
+      {key:'Std. PT no.',label:'Std. PT no.'}, {key:'CT Burden box no.',label:'CT Burden Box No.'},
+      {key:'PT Burden box no.',label:'PT Burden Box No.'},
+      {key:'Laptop',label:'Laptop'}
+    ];
+    const dailyKeys=dailyFields.map(f=>f.key);
+    // User-provided selection lists for the ULR and YESPL sample-code fields.
+    const dailyReferenceOptions={
+      'ULR No.':['TC588127000000000F','TC786827000000000F','TC1615727000000000F'],
+      'YESPL Sample Code No':['YESPL27H0000','YESPL27A0000','YESPL27V0000']
+    };
+    // Job number prefixes are selectable; the numeric suffix remains manually editable.
+    const dailyJobPrefixes=['YESPL-HTR-27-','YESPL-ATR-27-','YESPL-VTR-27-'];
+    // Equipment master data imported from Master Equipment data.xlsx. Each category lists its serial numbers only.
+    const dailyEquipmentInventory=[{"type":"PRS","name":"PRS","serial":"44983","make":"MTE","agency":"MPS Electrical Test Laboratory, Mysuru","validity":"13-08-2027","details":"Reference"},{"type":"PRS","name":"PRS","serial":"44960","make":"MTE","agency":"MPS Electrical Test Laboratory, Mysuru","validity":"13-08-2027","details":"Reference"},{"type":"PRS","name":"PRS","serial":"202508008","make":"Akshyan Power Solutions","agency":"Akshyan Calibration & Testing Laboratory, Noida","validity":"11-11-2027","details":"Reference"},{"type":"PRS","name":"PRS","serial":"202205005","make":"Akshyan Power Solutions","agency":"MPS Electrical Test Laboratory, Mysuru","validity":"19-09-2026","details":"Reference"},{"type":"AITTS","name":"AITTS","serial":"20142006","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"24-03-2027","details":"AITTS-98"},{"type":"AITTS","name":"AITTS","serial":"20152004","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"AITTS-98"},{"type":"AITTS","name":"AITTS","serial":"20192004","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"AITTS-98"},{"type":"AITTS","name":"AITTS","serial":"20232005","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"05-03-2027","details":"AITTS-98"},{"type":"AITTS","name":"AITTS","serial":"20262003","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"20-07-2027","details":"AITTS-98"},{"type":"Standard PT","name":"Standard PT","serial":"15/02/055","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"28-03-2027","details":"Standard PT \n(6.6-11KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"17/10/276","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"24-02-2027","details":"Standard PT \n(11-33KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"22/05/139","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"24-08-2028","details":"Standard PT \n(11-33KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"18/08/355","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"28-03-2027","details":"Standard PT \n(11-22-33KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"MLE/6-26/063-04","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"17-08-2028","details":"Standard PT \n(11-33KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"17/03/036","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"15-09-2026","details":"Standard PT \n(11-33KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"17/10/275","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"28-03-2027","details":"Standard PT \n(66-110KV)/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"552116","make":"Toshiba T&D (India) Pvt Ltd","agency":"Baroda Calibration Services, Vadodara","validity":"17-08-2027","details":"Standard PT \n(132KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"552948","make":"Toshiba T&D (India) Pvt Ltd","agency":"Baroda Calibration Services, Vadodara","validity":"28-03-2027","details":"Standard PT \n(132KV/√3/110V/√3)"},{"type":"Standard PT","name":"Standard PT","serial":"23/06/357","make":"Moonlight Electricals","agency":"ERDA, Vadodara","validity":"26-08-2027","details":"Standard PT \n(132kV-220KV/√3/110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"201403601/4","make":"50Hz Instruments","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"PT Burden Box \n(110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"201403602/4","make":"50Hz Instruments","agency":"Baroda Calibration Services, Vadodara","validity":"17-01-2027","details":"PT Burden Box \n(110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"201403603/4","make":"50Hz Instruments","agency":"Baroda Calibration Services, Vadodara","validity":"17-01-2027","details":"PT Burden Box \n(110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"22/05/138","make":"Moon Light  Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"24-08-2028","details":"PT Burden Box \n(110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"19/04/131","make":"Moon Light  Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"05-06-2027","details":"CT/PT Burden Box"},{"type":"PTB","name":"PT Burden Box","serial":"19/08/303","make":"Moon Light  Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"07-07-2028","details":"3Phase PT Burden Box\n(110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"MLE/6-26/063-03","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"17-08-2028","details":"PT Burden Box \n(110V/√3)"},{"type":"PTB","name":"PT Burden Box","serial":"14/09/231","make":"Moon Light  Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"24-08-2028","details":"PT Burden Box \n(110V/√3)"},{"type":"Standard CT","name":"Standard CT","serial":"201402401","make":"50Hz Instruments","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"24-03-2027","details":"Standard CT"},{"type":"Standard CT","name":"Standard CT","serial":"MLE/6-26/063-01","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"19-08-2028","details":"Standard CT"},{"type":"Standard CT","name":"Standard CT","serial":"201502601/3","make":"50Hz Instruments","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"05-03-2027","details":"Standard CT"},{"type":"Standard CT","name":"Standard CT","serial":"20192404","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"Standard CT"},{"type":"Standard CT","name":"Standard CT","serial":"22/05/164","make":"Moonlight Electricals","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"28-07-2027","details":"Standard CT"},{"type":"CTB","name":"CT Burden Box","serial":"201403701/2","make":"50Hz Instruments","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"CT Burden Box"},{"type":"CTB","name":"CT Burden Box","serial":"20153703/2","make":"Eltel Industries","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"CT Burden Box"},{"type":"CTB","name":"CT Burden Box","serial":"22/05/137","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"24-08-2028","details":"CT Burden Box"},{"type":"CTB","name":"CT Burden Box","serial":"201403701/1","make":"50Hz Instruments","agency":"Eltel Calibration Laboratory, Bengaluru","validity":"08-06-2027","details":"CT Burden Box"},{"type":"CTB","name":"CT Burden Box","serial":"19/04/131","make":"Moon Light  Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"05-06-2027","details":"CT/PT Burden Box"},{"type":"CTB","name":"CT Burden Box","serial":"MLE/6-26/063-02","make":"Moonlight Electricals","agency":"Baroda Calibration Services, Vadodara","validity":"17-08-2028","details":"CT Burden Box"}];
+    const dailyEquipmentMap={
+      'ERS no.':['PRS'],
+      'AITTS no.':['AITTS'],
+      'Std. CT no.':['Standard CT'],
+      'Std. PT no.':['Standard PT'],
+      'CT Burden box no.':['CTB'],
+      'PT Burden box no.':['PTB']
+    };
+    function equipmentOptionLabel(item){return item.serial;}
+
+    function migrateDailyRecord(source,i){
+      const r={...source};
+      const aliases={
+        'YESPL Sample Code No':['YESPL Sample Code No','Reference / Code No.'],
+        'Test Object':['Test Object','Test object'],
+        'Job Number':['Job Number','Reference / Code No.'],
+        'Customer Details':['Customer Details','Client / Site Name'],
+        'Customer Name':['Customer Name','Client / Site Name'],
+        'Make / Model':['Make / Model'],
+        'CTR':['CTR','CT Ratio'], 'PTR':['PTR','PT Ratio'],
+        'Voltage Level':['Voltage Level'], 'Tested at':['Tested at','Testing Location'],
+        'Test Engineer(s)':['Test Engineer(s)'], 'Laptop':['Laptop']
+      };
+      dailyFields.forEach(f=>{if(r[f.key]===undefined){const a=aliases[f.key]||[f.key];for(const k of a){if(source[k]!==undefined){r[f.key]=source[k];break;}}}});
+      if(!r['Make / Model']){const make=String(source.Make||'').trim(),model=String(source.Model||'').trim();r['Make / Model']=[make,model].filter(Boolean).join(' / ');}
+      if(!r['CT Burden box no.'] && !r['PT Burden box no.'] && r['CT /PT Burden box no.']){
+        const oldSerial=String(r['CT /PT Burden box no.']);
+        if(dailyEquipmentInventory.some(x=>x.type==='CTB'&&x.serial===oldSerial))r['CT Burden box no.']=oldSerial;
+        if(dailyEquipmentInventory.some(x=>x.type==='PTB'&&x.serial===oldSerial))r['PT Burden box no.']=oldSerial;
+      }
+      dailyKeys.forEach(k=>{if(r[k]===undefined)r[k]='';});
+      if(!r._id)r._id='seed-'+i;
+      return r;
+    }
+    function getDailyRecords(){try{const v=JSON.parse(localStorage.getItem('ec-daily-records'));return Array.isArray(v)?v.map(migrateDailyRecord):dailySeed.map(migrateDailyRecord);}catch(e){return dailySeed.map(migrateDailyRecord);}}
     function setDailyRecords(rows){localStorage.setItem('ec-daily-records',JSON.stringify(rows));}
     // Dashboard state used by Daily Details and recent-record navigation.
     let dailyRecentIds=[];
@@ -1378,14 +1438,13 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
           if(!recent.length){recentEl.textContent='No recent records yet.';}
           else recent.forEach(r=>{
             const b=document.createElement('button'); b.type='button'; b.className='dashboard-recent-item';
-            b.textContent=(r['Client / Site Name']||'Untitled record')+' · '+(r['Reference / Code No.']||'No reference');
+            b.textContent=(r['Customer Details']||r['Customer Name']||'Untitled record')+' · '+(r['Job Number']||r['YESPL Sample Code No']||'No reference');
             b.addEventListener('click',()=>{showPage('daily');viewDailyRecord(r._id);}); recentEl.appendChild(b);
           });
         }
       } catch(err) { console.warn('Dashboard refresh failed; Daily Details remains available.',err); }
     }
     let dailyEditingId=null;
-    const dailyKeys=Object.keys(dailySeed[0]||{});
     let dailyViewingId=null;
     function renderDailyRecords(){
       const q=(document.getElementById('daily-search')?.value||'').toLowerCase();
@@ -1393,10 +1452,10 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
       document.getElementById('daily-count').textContent=rows.length+' record(s)';try{updateDashboard();}catch(e){console.warn(e);}
       const list=document.getElementById('daily-list'); list.innerHTML=''; list.style.display='block'; list.style.visibility='visible'; list.style.opacity='1'; list.style.minHeight='1px';
       if(!rows.length){list.innerHTML='<div class="daily-empty">No matching records. Tap “Add New Record” to create one.</div>';return;}
-      rows.forEach(r=>{const d=document.createElement('div');d.className='daily-record daily-file-row';d.style.display='block';d.style.visibility='visible';d.style.opacity='1';d.style.position='relative';d.style.zIndex='1';d.setAttribute('role','button');d.setAttribute('tabindex','0');d.setAttribute('aria-label','Open '+(r['Client / Site Name']||'daily record'));
+      rows.forEach(r=>{const d=document.createElement('div');d.className='daily-record daily-file-row';d.style.display='block';d.style.visibility='visible';d.style.opacity='1';d.style.position='relative';d.style.zIndex='1';d.setAttribute('role','button');d.setAttribute('tabindex','0');d.setAttribute('aria-label','Open '+(r['Customer Details']||'daily record'));
         const line1=document.createElement('small');line1.className='daily-file-date';line1.textContent=r['Date']||'No date';d.appendChild(line1);
-        const title=document.createElement('strong');title.className='daily-file-company';title.textContent=r['Client / Site Name']||'Untitled record';d.appendChild(title);
-        const line2=document.createElement('small');line2.className='daily-file-reference';line2.textContent=r['Reference / Code No.']||'No HTR / reference number';d.appendChild(line2);
+        const title=document.createElement('strong');title.className='daily-file-company';title.textContent=r['Customer Details']||r['Customer Name']||'Untitled record';d.appendChild(title);
+        const line2=document.createElement('small');line2.className='daily-file-reference';line2.textContent=r['Job Number']||r['YESPL Sample Code No']||'No job / sample number';d.appendChild(line2);
         const hint=document.createElement('div');hint.className='daily-file-hint';hint.textContent='Tap to open record  ›';d.appendChild(hint);
         d.onclick=()=>viewDailyRecord(r._id);d.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();viewDailyRecord(r._id);}};
         list.appendChild(d);
@@ -1406,15 +1465,46 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
       dailyEditingId=id;const r=id?getDailyRecords().find(x=>x._id===id):{};
       document.getElementById('daily-form-title').textContent=id?'Edit Daily Record':'Add Daily Record';
       const fields=document.getElementById('daily-fields');fields.innerHTML='';
-      dailyKeys.forEach((k,i)=>{const wrap=document.createElement('div');wrap.className='daily-field';const label=document.createElement('label');label.textContent=k;label.htmlFor='daily-f-'+i;wrap.appendChild(label);
-        const input=(k.toLowerCase().includes('remarks')||k.toLowerCase().includes('address'))?document.createElement('textarea'):document.createElement('input');
-        input.id='daily-f-'+i;input.dataset.key=k;input.value=r?.[k]||'';if(k==='Date')input.type='date';else if(input.tagName==='INPUT')input.type='text';wrap.appendChild(input);fields.appendChild(wrap);});
+      dailyKeys.forEach((k,i)=>{
+        const wrap=document.createElement('div');wrap.className='daily-field';
+        const label=document.createElement('label');label.textContent=dailyFields[i].label;label.htmlFor='daily-f-'+i;wrap.appendChild(label);
+        let input;
+        if(k==='Job Number' || dailyReferenceOptions[k]){
+          // One editable input with dropdown suggestions; users can also replace the entire value.
+          input=document.createElement('input');input.id='daily-f-'+i;input.type='text';input.dataset.key=k;
+          input.setAttribute('list','daily-suggestions-'+i);
+          const datalist=document.createElement('datalist');datalist.id='daily-suggestions-'+i;
+          const suggestions=k==='Job Number'?dailyJobPrefixes:dailyReferenceOptions[k];
+          suggestions.forEach(value=>{const option=document.createElement('option');option.value=value;datalist.appendChild(option);});
+          input.placeholder=k==='Job Number'?'Choose or type the complete job number':'Choose or type the complete code';
+          input.value=r?.[k]||'';
+          wrap.appendChild(datalist);
+        }else if(dailyEquipmentMap[k]){
+          // One editable text box with serial-number suggestions; users may select or type any value.
+          input=document.createElement('input');input.id='daily-f-'+i;input.type='text';input.dataset.key=k;
+          input.setAttribute('list','daily-equipment-suggestions-'+i);
+          const datalist=document.createElement('datalist');datalist.id='daily-equipment-suggestions-'+i;
+          const allowed=dailyEquipmentMap[k];
+          const serials=dailyEquipmentInventory.filter(item=>allowed.includes(item.type)).map(item=>item.serial);
+          [...new Set(serials)].forEach(serial=>{const option=document.createElement('option');option.value=serial;datalist.appendChild(option);});
+          input.placeholder='Choose or type serial number';
+          input.value=r?.[k]||'';
+          wrap.appendChild(datalist);
+        }else{
+          input=(k.toLowerCase().includes('remarks')||k.toLowerCase().includes('address'))?document.createElement('textarea'):document.createElement('input');
+          input.id='daily-f-'+i;input.dataset.key=k;input.value=r?.[k]||'';if(k==='Date')input.type='date';else if(input.tagName==='INPUT')input.type='text';
+        }
+        wrap.appendChild(input);fields.appendChild(wrap);
+      });
       const form=document.getElementById('daily-form');form.style.display='block';form.scrollIntoView({behavior:'smooth',block:'start'});
     }
     function hideDailyForm(){document.getElementById('daily-form').style.display='none';dailyEditingId=null;}
     function saveDailyRecord(){
-      const record={};document.querySelectorAll('#daily-fields [data-key]').forEach(el=>record[el.dataset.key]=el.value.trim());
-      let rows=getDailyRecords();if(dailyEditingId){rows=rows.map(r=>r._id===dailyEditingId?{...record,_id:dailyEditingId}:r);}else{record._id='rec-'+Date.now();rows.unshift(record);}
+      const record={};
+      document.querySelectorAll('#daily-fields [data-key]').forEach(el=>{
+        record[el.dataset.key]=el.value.trim();
+      });
+      let rows=getDailyRecords();if(dailyEditingId){const old=rows.find(x=>x._id===dailyEditingId);rows=rows.map(r=>r._id===dailyEditingId?{...record,_id:dailyEditingId}:r);}else{record._id='rec-'+Date.now();rows.unshift(record);}
       setDailyRecords(rows);hideDailyForm();dailyViewingId=null;document.getElementById('daily-detail').style.display='none';document.getElementById('daily-list').style.display='';document.getElementById('daily-count').style.display='';document.getElementById('daily-search').style.display='';renderDailyRecords();alert('Record saved on this device.');
     }
     function deleteDailyRecord(id){if(!confirm('Delete this record?'))return;setDailyRecords(getDailyRecords().filter(r=>r._id!==id));dailyViewingId=null;document.getElementById('daily-detail').style.display='none';renderDailyRecords();}
@@ -1441,15 +1531,20 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
       const del=document.createElement('button');del.type='button';del.textContent='▤  Delete';del.onclick=deleteViewedDailyRecord;menu.appendChild(del);
       moreWrap.appendChild(menu);toolbar.appendChild(moreWrap);box.appendChild(toolbar);
       const h=document.createElement('h3');h.className='daily-detail-heading';h.textContent=r['Date']||'Record Details';box.appendChild(h);
-      const title=document.createElement('h3');title.textContent=r['Client / Site Name']||'Untitled record';box.appendChild(title);
-      const ref=document.createElement('p');const rb=document.createElement('b');rb.textContent='HTR / Reference: ';ref.appendChild(rb);ref.appendChild(document.createTextNode(r['Reference / Code No.']||'—'));box.appendChild(ref);
+      const title=document.createElement('h3');title.textContent=r['Customer Details']||r['Customer Name']||'Untitled record';box.appendChild(title);
+      const ref=document.createElement('p');const rb=document.createElement('b');rb.textContent='Job Number: ';ref.appendChild(rb);ref.appendChild(document.createTextNode(r['Job Number']||r['YESPL Sample Code No']||'—'));box.appendChild(ref);
       const sep=document.createElement('hr');box.appendChild(sep);
-      dailyKeys.filter(k=>!['Date','Client / Site Name','Reference / Code No.'].includes(k)).forEach(k=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=k+': ';p.appendChild(b);p.appendChild(document.createTextNode(r[k]||'—'));box.appendChild(p);});
+      dailyKeys.filter(k=>!['Date','Customer Details','Customer Name','Job Number','YESPL Sample Code No'].includes(k)).forEach(k=>{const p=document.createElement('p');const b=document.createElement('b');b.textContent=k+': ';p.appendChild(b);p.appendChild(document.createTextNode(r[k]||'—'));box.appendChild(p);});
+      
       window.scrollTo({top:0,behavior:'auto'});
       box.scrollIntoView({behavior:'auto',block:'start'});
     }
     function exportDailyJSON(){const blob=new Blob([JSON.stringify(getDailyRecords(),null,2)],{type:'application/json'});downloadDaily(blob,'electrical-daily-details-backup.json');}
-    function exportDailyCSV(){const rows=getDailyRecords();const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[dailyKeys.map(esc).join(','),...rows.map(r=>dailyKeys.map(k=>esc(r[k])).join(','))].join('\r\n');downloadDaily(new Blob([csv],{type:'text/csv;charset=utf-8'}),'electrical-daily-details.csv');}
+    function exportDailyCSV(){const rows=getDailyRecords();const esc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const csv=[dailyFields.map(f=>esc(f.label)).join(','),...rows.map(r=>dailyKeys.map(k=>esc(r[k])).join(','))].join('\r\n');downloadDaily(new Blob([csv],{type:'text/csv;charset=utf-8'}),'electrical-daily-details.csv');}
+    async function exportDailyExcel(){
+      try{await loadSheetJS();const rows=getDailyRecords();const matrix=[dailyFields.map(f=>f.label),...rows.map(r=>dailyKeys.map(k=>r[k]??''))];const ws=XLSX.utils.aoa_to_sheet(matrix);ws['!cols']=dailyKeys.map(()=>({wch:22}));const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Daily Details');XLSX.writeFile(wb,'PGC_Electricals_Daily_Details.xlsx');}
+      catch(err){alert('Excel export could not start: '+(err&&err.message?err.message:'Please check your internet connection and try again.'));}
+    }
     function downloadDaily(blob,name){const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);}
     function normalizeImportHeader(value){return String(value??'').toLowerCase().replace(/[^a-z0-9]/g,'');}
     function parseImportCSV(text){
@@ -1464,20 +1559,27 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
     }
     function mapImportedRows(rows){
       if(!Array.isArray(rows)||!rows.length)throw Error('The selected file contains no records.');
-      const headers=Array.isArray(rows[0])?rows[0].map(normalizeImportHeader):Object.keys(rows[0]||{});
-      const isArrayRows=Array.isArray(rows[0]);
       const keyMap=new Map(dailyKeys.map(k=>[normalizeImportHeader(k),k]));
-      let matched=0;
-      const mappedHeaders=isArrayRows?headers.map(h=>{const k=keyMap.get(h);if(k)matched++;return k||null;}):null;
-      let sourceRows=rows;
+      const isArrayRows=Array.isArray(rows[0]);
+      let sourceRows=[];
       if(isArrayRows){
-        if(!matched)throw Error('No matching Daily Details column headings were found. Use an exported Daily Details CSV or JSON backup.');
-        sourceRows=rows.slice(1).map(values=>{const obj={};mappedHeaders.forEach((k,i)=>{if(k)obj[k]=values[i]??'';});return obj;});
+        // The supplied Excel template has three blank rows and a blank first column.
+        // Find the real header row instead of assuming the headings are in row 1.
+        let headerIndex=-1,bestCount=0,mappedHeaders=[];
+        for(let ri=0;ri<Math.min(rows.length,30);ri++){
+          const candidate=(rows[ri]||[]).map(normalizeImportHeader);
+          const mapped=candidate.map(h=>h==='make'?'_Make':h==='model'?'_Model':(keyMap.get(h)||null));
+          const count=mapped.filter(Boolean).length;
+          if(count>bestCount){bestCount=count;headerIndex=ri;mappedHeaders=mapped;}
+        }
+        if(headerIndex<0||bestCount<3)throw Error('No matching Daily Details column headings were found.');
+        sourceRows=rows.slice(headerIndex+1).map(values=>{const obj={};mappedHeaders.forEach((k,i)=>{if(k)obj[k]=values?.[i]??'';});return obj;});
       }else{
-        sourceRows=rows.map(source=>{const obj={};Object.keys(source||{}).forEach(h=>{const k=keyMap.get(normalizeImportHeader(h));if(k){obj[k]=source[h];matched++;}});return obj;});
+        let matched=0;
+        sourceRows=rows.map(source=>{const obj={};Object.keys(source||{}).forEach(h=>{const n=normalizeImportHeader(h),k=n==='make'?'_Make':n==='model'?'_Model':keyMap.get(n);if(k){obj[k]=source[h];matched++;}});return obj;});
         if(!matched)throw Error('No matching Daily Details fields were found in this file.');
       }
-      const result=sourceRows.filter(r=>r&&Object.values(r).some(v=>String(v??'').trim()!=='')).map((r,i)=>{const out={};dailyKeys.forEach(k=>{out[k]=r[k]===undefined?'':String(r[k]??'');});out._id='import-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7);return out;});
+      const result=sourceRows.filter(r=>r&&Object.values(r).some(v=>String(v??'').trim()!=='')).map((r,i)=>{const out={};dailyKeys.forEach(k=>{const v=r[k];out[k]=v instanceof Date?(Number.isNaN(v.getTime())?'':v.toISOString().slice(0,10)):v===undefined?'':String(v);});if(!out['Make / Model'])out['Make / Model']=[r._Make,r._Model].map(v=>String(v??'').trim()).filter(Boolean).join(' / ');out._id='import-'+Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2,7);return out;});
       if(!result.length)throw Error('No usable Daily Details records were found.');
       return result;
     }
@@ -1510,7 +1612,7 @@ button.calc-trigger,.primary-btn,.btn-primary{background:#0878d1!important;color
         }else if(ext==='csv'||file.type==='text/csv'){
           imported=mapImportedRows(parseImportCSV(await file.text()));
         }else if(ext==='xlsx'||ext==='xls'){
-          await loadSheetJS();const data=new Uint8Array(await file.arrayBuffer());const wb=XLSX.read(data,{type:'array'});const first=wb.SheetNames[0];if(!first)throw Error('No worksheet was found.');imported=mapImportedRows(XLSX.utils.sheet_to_json(wb.Sheets[first],{header:1,defval:''}));
+          await loadSheetJS();const data=new Uint8Array(await file.arrayBuffer());const wb=XLSX.read(data,{type:'array',cellDates:true});const first=wb.SheetNames[0];if(!first)throw Error('No worksheet was found.');imported=mapImportedRows(XLSX.utils.sheet_to_json(wb.Sheets[first],{header:1,defval:''}));
         }else{throw Error('For Daily Details import, choose a compatible JSON backup, CSV file, or Excel .xlsx/.xls spreadsheet. Other files can be selected in the Open or Preview a File section.');}
         commitImportedDailyRows(imported);
       }catch(err){alert('Import failed: '+(err&&err.message?err.message:'The file could not be read.'));}
